@@ -36,7 +36,10 @@
 
   const known = new Set();      // médias vus dans ce frame
   const chains = new Map();     // média → AudioChain
-  const blocked = new Map();    // média → 'cors' | 'busy'
+  const blocked = new Map();    // média → 'cors' | 'drm' | 'busy' | 'stale'
+  // Marque posée sur chaque média branché. Après une mise à jour de l'extension, l'ancienne instance (morte) garde la
+  // main sur ce média : la nouvelle ne le rebranche pas (son doublé sous Firefox) et demande de recharger la page.
+  const MARK = 'data-amplison';
   const hooking = new Set();    // médias en cours d'accrochage
   const lastSeen = new Map();   // média → dernier instant où il était dans le document
 
@@ -123,6 +126,7 @@
       if (el.isConnected) { lastSeen.set(el, now); continue; }
       if (now - (lastSeen.get(el) || now) > 15000) {
         chain.destroy();
+        el.removeAttribute(MARK);
         chains.delete(el);
         known.delete(el);
         lastSeen.delete(el);
@@ -195,6 +199,7 @@
       const compat = compatibility(el);
       if (compat === 'wait') return; // les événements loadstart / loadeddata / playing relanceront l'essai
       if (compat !== 'ok') { blocked.set(el, compat); return; }
+      if (el.hasAttribute(MARK)) { blocked.set(el, 'stale'); return; } // branché par la version d'avant la mise à jour
       const c = await runningContext(el);
       if (!c || !active || chains.has(el)) return;
       let src;
@@ -204,6 +209,7 @@
       chain.apply(pageSettings(), true);
       chains.set(el, chain);
       lastSeen.set(el, Date.now());
+      el.setAttribute(MARK, '');
     } catch (e) {
       blocked.set(el, 'busy');
     } finally {
@@ -260,13 +266,14 @@
   /* ---------- État + niveaux pour le popup ---------- */
 
   function status() {
-    let blockedCors = 0, blockedBusy = 0, blockedDrm = 0;
+    let blockedCors = 0, blockedBusy = 0, blockedDrm = 0, blockedStale = 0;
     for (const el of known) {
       if (!el.isConnected) { known.delete(el); continue; }
       const b = blocked.get(el);
       if (b === 'cors') blockedCors++;
       else if (b === 'busy') blockedBusy++;
       else if (b === 'drm') blockedDrm++;
+      else if (b === 'stale') blockedStale++;
     }
     let playing = 0, rmsL = 0, rmsR = 0, peakL = 0, peakR = 0;
     for (const [el, chain] of chains) {
@@ -277,7 +284,7 @@
     }
     return {
       type: 'status', id: FRAME_ID, top: IS_TOP, host: HOST,
-      found: known.size, hooked: chains.size, blockedCors, blockedBusy, blockedDrm, playing,
+      found: known.size, hooked: chains.size, blockedCors, blockedBusy, blockedDrm, blockedStale, playing,
       needGesture: needGesture && known.size > 0, ctx: ctx ? ctx.state : 'none', captured,
       rmsL, rmsR, peakL, peakR
     };
@@ -314,14 +321,20 @@
       toastHost?.remove();
       toastHost = document.createElement('amplison-toast');
       const root = toastHost.attachShadow({ mode: 'closed' });
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(
+      const css =
         ':host{all:initial;position:fixed;top:28px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none}' +
         '.t{font:600 15px/1 system-ui,"Segoe UI",sans-serif;color:#fff;background:rgba(14,14,20,.92);' +
         'border:1px solid #ff2a5f;border-radius:10px;padding:10px 16px;box-shadow:0 6px 24px rgba(255,42,95,.35);' +
-        'opacity:0;transition:opacity .15s}.t.on{opacity:1}'
-      );
-      root.adoptedStyleSheets = [sheet];
+        'opacity:0;transition:opacity .15s}.t.on{opacity:1}';
+      try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [sheet];
+      } catch (e) { // Firefox 140 : feuille « adoptée » refusée depuis un script de contenu
+        const style = document.createElement('style');
+        style.textContent = css;
+        root.appendChild(style);
+      }
       const box = document.createElement('div');
       box.className = 't';
       root.appendChild(box);

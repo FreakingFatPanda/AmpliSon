@@ -1,7 +1,7 @@
 /* AmpliSon — service worker : pastille de l'icône, raccourcis clavier, mode capture d'onglet,
  * injection à l'installation. Aucun état en mémoire : tout est dans chrome.storage.
- * Firefox n'a pas de service worker d'extension : il charge ce fichier comme page d'arrière-plan
- * (manifest « background.scripts »), après shared/settings.js. */
+ * Firefox n'a pas de service worker d'extension : sa version (tools/build-firefox.js) charge ce fichier comme
+ * page d'arrière-plan, après shared/settings.js. */
 if (typeof importScripts === 'function') importScripts('../shared/settings.js');
 
 const AS = globalThis.AmpliSon;

@@ -5,4 +5,4 @@ Thumbs.db
 *.crx
 *.pem
 .claude/
-web-ext-artifacts/
+dist/

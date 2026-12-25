@@ -370,10 +370,10 @@
   let clipUntil = 0, lastLabels = 0, lastStatus = '';
 
   function frame(now) {
-    const a = { found: 0, hooked: 0, blockedCors: 0, blockedBusy: 0, blockedDrm: 0, playing: 0, needGesture: false, rmsL: 0, rmsR: 0, peakL: 0, peakR: 0 };
+    const a = { found: 0, hooked: 0, blockedCors: 0, blockedBusy: 0, blockedDrm: 0, blockedStale: 0, playing: 0, needGesture: false, rmsL: 0, rmsR: 0, peakL: 0, peakR: 0 };
     for (const [id, f] of frames) {
       if (now - f.t > 1500) { frames.delete(id); continue; }
-      a.found += f.found; a.hooked += f.hooked; a.blockedCors += f.blockedCors; a.blockedBusy += f.blockedBusy; a.blockedDrm += f.blockedDrm;
+      a.found += f.found; a.hooked += f.hooked; a.blockedCors += f.blockedCors; a.blockedBusy += f.blockedBusy; a.blockedDrm += f.blockedDrm; a.blockedStale += f.blockedStale || 0;
       a.playing += f.playing; a.needGesture = a.needGesture || f.needGesture;
       a.rmsL = Math.max(a.rmsL, f.rmsL); a.rmsR = Math.max(a.rmsR, f.rmsR);
       a.peakL = Math.max(a.peakL, f.peakL); a.peakR = Math.max(a.peakR, f.peakR);
@@ -430,6 +430,7 @@
       if (nb) text += ` · ${nb} bloqué${nb > 1 ? 's' : ''}`;
       cls = 'ok';
     }
+    else if (a.blockedStale > 0) { text = 'AmpliSon vient d’être mis à jour : rechargez la page pour l’appliquer.'; cls = 'warn'; }
     else if (a.blockedDrm > 0) { text = `Vidéo protégée (DRM) : ${why}.`; cls = 'warn'; }
     else if (a.blockedCors > 0) { text = `Source d’un autre domaine : ${why}.`; cls = 'warn'; }
     else if (a.blockedBusy > 0) { text = `Lecteur au traitement audio propre : ${why}.`; cls = 'warn'; }

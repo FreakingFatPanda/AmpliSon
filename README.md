@@ -41,20 +41,27 @@ Après une modification du code : bouton ↻ de l'extension dans `opera://extens
 
 ### Firefox (version 140 ou plus récente)
 
+Firefox a besoin d'une version adaptée, générée par un script ([Node.js](https://nodejs.org) requis) :
+
+```
+node tools/build-firefox.js
+```
+
+Il crée le dossier `dist/firefox/` et l'archive `dist/amplison-firefox-<version>.zip`.
+
 **Pour essayer** (l'extension reste chargée jusqu'au prochain redémarrage de Firefox) :
 
 1. Ouvrir `about:debugging#/runtime/this-firefox`.
-2. Cliquer **Charger un module complémentaire temporaire…** et choisir le fichier `manifest.json` de ce dépôt.
+2. Cliquer **Charger un module complémentaire temporaire…** et choisir le fichier `dist/firefox/manifest.json`.
 
-Après une modification du code : bouton **Recharger** sur la même page, puis recharger l'onglet.
+Après une modification du code : relancer `node tools/build-firefox.js`, puis bouton **Recharger** sur la même page.
 
 **Pour l'installer pour de bon**, Firefox exige une extension signée par Mozilla (gratuit, automatique) :
 
-1. Créer l'archive : `npx web-ext build` (elle arrive dans `web-ext-artifacts/`), ou un `.zip` du contenu du dossier
-   avec `manifest.json` à la racine.
-2. La déposer sur [addons.mozilla.org/developers](https://addons.mozilla.org/developers/), choisir une distribution
+1. Déposer `dist/amplison-firefox-<version>.zip` sur
+   [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) et choisir une distribution
    **sur votre propre site** (non listée).
-3. Télécharger le fichier `.xpi` signé et le glisser dans une fenêtre Firefox.
+2. Télécharger le fichier `.xpi` signé et le glisser dans une fenêtre Firefox.
 
 Sous Firefox, tout fonctionne sauf la **capture d'onglet** (voir plus bas) : Firefox ne la propose pas aux extensions,
 l'onglet « Capture » du panneau est donc masqué.
@@ -64,6 +71,8 @@ l'onglet « Capture » du panneau est donc masqué.
 1. Lancer la vidéo (un clic dans la page est nécessaire une première fois : règle du navigateur).
 2. Cliquer sur l'icône AmpliSon et régler le volume. Les réglages sont enregistrés pour le site.
 3. Le sélecteur **Ce site / Partout** choisit où s'appliquent les réglages.
+
+Après une mise à jour d'AmpliSon, rechargez les onglets où il était actif (le panneau le rappelle).
 
 ## Netflix et vidéos protégées : capture d'onglet intégrée
 
@@ -105,12 +114,13 @@ l'onglet. À savoir :
 - `content/content.js` : détecte les `<video>` / `<audio>` (y compris shadow DOM et iframes), les branche
   uniquement quand les réglages ne sont pas neutres, et n'accroche jamais une vidéo à un contexte audio suspendu.
 - `shared/settings.js` : réglages et stockage (`chrome.storage.local`), clés `as:global` et `as:site:<hôte>`.
-- `background/service-worker.js` : (sous Firefox, chargé comme page d'arrière-plan) pastille, raccourcis clavier, coordination de la capture d'onglet (démarrage
+- `background/service-worker.js` : (page d'arrière-plan sous Firefox) pastille, raccourcis clavier, coordination de la capture d'onglet (démarrage
   automatique depuis un raccourci), injection dans les onglets déjà ouverts.
 - `offscreen/` (Chromium) : document hors écran qui reçoit le flux audio capturé (`chrome.tabCapture`), le fait passer par
   la même chaîne audio et le rejoue.
 - `popup/` : interface.
 - `tools/make-icons.js` : régénère les icônes (`node tools/make-icons.js`).
+- `tools/build-firefox.js` : prépare la version Firefox dans `dist/` (`node tools/build-firefox.js`).
 
 Aucune donnée n'est envoyée nulle part : tout reste en local dans le navigateur.
 
