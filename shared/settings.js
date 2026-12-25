@@ -102,11 +102,15 @@
     return null;
   }
 
-  /** Hôte de l'onglet (page de plus haut niveau), même depuis un iframe. */
+  /** Hôte de l'onglet (page de plus haut niveau), même depuis un iframe.
+   *  null si inconnu : iframe d'un autre domaine dans un navigateur sans location.ancestorOrigins (anciens Firefox). */
   function topHostname() {
     let origin;
     try {
       const ao = location.ancestorOrigins;
+      if (!ao && window !== window.top) {
+        try { return hostFromUrl(window.top.location.href); } catch (e) { return null; } // autre domaine : illisible
+      }
       origin = ao && ao.length ? ao[ao.length - 1] : location.origin;
     } catch (e) { origin = location.origin; }
     return hostFromUrl(origin) || hostFromUrl(location.href) || null;

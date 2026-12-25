@@ -6,6 +6,9 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const CONTENT_FILES = ['shared/settings.js', 'content/engine.js', 'content/content.js'];
+  // Capture d'onglet : Chromium seulement (Firefox n'a pas chrome.tabCapture).
+  const CAN_CAPTURE = !!(chrome.tabCapture && chrome.tabCapture.getMediaStreamId);
+  const IS_FIREFOX = typeof chrome.runtime.getBrowserInfo === 'function';
 
   const state = {
     tab: null,
@@ -214,6 +217,7 @@
   }
 
   function selectTab(name, remember) {
+    if (name === 'capture' && !CAN_CAPTURE) name = 'channels';
     $$('[data-tab]').forEach((b) => {
       const on = b.dataset.tab === name;
       b.classList.toggle('on', on);
@@ -275,7 +279,7 @@
   const capLevels = { port: null, lastTry: 0, t: 0, rmsL: 0, rmsR: 0, peakL: 0, peakR: 0 };
 
   async function pollCaptured() {
-    if (!state.tab || !state.host || capture.pending) return;
+    if (!CAN_CAPTURE || !state.tab || !state.host || capture.pending) return;
     try {
       const r = await chrome.runtime.sendMessage({ type: 'is-captured', tabId: state.tab.id });
       if (capture.pending) return;
@@ -303,7 +307,7 @@
   const effectiveNow = () => (state.scope === 'site' || !state.site ? state.current : state.site);
 
   async function setCapture(want) {
-    if (capture.pending || !state.tab || !state.host || want === capture.on) return;
+    if (!CAN_CAPTURE || capture.pending || !state.tab || !state.host || want === capture.on) return;
     capture.pending = true;
     capture.error = '';
     renderCapture();
@@ -328,7 +332,7 @@
 
   // Met l'état réel de la capture en accord avec ce que demandent les réglages (Auto / Oui / Non).
   function reconcile() {
-    if (capture.pending || capture.error || !capture.known || !state.tab || !state.host) return;
+    if (!CAN_CAPTURE || capture.pending || capture.error || !capture.known || !state.tab || !state.host) return;
     const want = AS.wantsCapture(effectiveNow(), blockedNow(), capture.on);
     if (want !== capture.on) setCapture(want);
   }
@@ -410,7 +414,10 @@
     reconcile();
     renderCapture();
     const n = (k, one, many) => `${k} ${k > 1 ? many : one}`;
-    const noCapture = effectiveNow().capture === false;
+    // Média que le navigateur interdit de traiter directement : ce que l'utilisateur peut faire.
+    const why = !CAN_CAPTURE ? 'ce navigateur ne permet pas d’en modifier le son'
+      : effectiveNow().capture === false ? 'capture d’onglet désactivée pour ce site'
+      : 'modifiez un réglage, la capture d’onglet démarre seule';
     if (!state.host) { text = 'Ouvrez une page web pour utiliser AmpliSon.'; }
     else if (capture.pending) { text = 'Démarrage de la capture d’onglet…'; }
     else if (capture.on) { text = '● Capture d’onglet active · tout l’onglet est traité'; cls = 'ok'; }
@@ -423,9 +430,9 @@
       if (nb) text += ` · ${nb} bloqué${nb > 1 ? 's' : ''}`;
       cls = 'ok';
     }
-    else if (a.blockedDrm > 0) { text = noCapture ? 'Vidéo protégée (DRM) : capture d’onglet désactivée pour ce site.' : 'Vidéo protégée (DRM) : modifiez un réglage, la capture d’onglet démarre seule.'; cls = 'warn'; }
-    else if (a.blockedCors > 0) { text = noCapture ? 'Source d’un autre domaine : capture d’onglet désactivée pour ce site.' : 'Source d’un autre domaine : modifiez un réglage, la capture d’onglet démarre seule.'; cls = 'warn'; }
-    else if (a.blockedBusy > 0) { text = noCapture ? 'Lecteur au traitement audio propre : capture d’onglet désactivée pour ce site.' : 'Lecteur au traitement audio propre : modifiez un réglage, la capture d’onglet démarre seule.'; cls = 'warn'; }
+    else if (a.blockedDrm > 0) { text = `Vidéo protégée (DRM) : ${why}.`; cls = 'warn'; }
+    else if (a.blockedCors > 0) { text = `Source d’un autre domaine : ${why}.`; cls = 'warn'; }
+    else if (a.blockedBusy > 0) { text = `Lecteur au traitement audio propre : ${why}.`; cls = 'warn'; }
     else if (a.needGesture) { text = 'Cliquez une fois sur la page ou la vidéo pour activer l’amplification.'; cls = 'warn'; }
     else if (a.found > 0) { text = `${n(a.found, 'média détecté', 'médias détectés')} · ${AS.isNeutral(state.current) ? 'modifiez un réglage pour l’activer' : 'en attente de lecture'}`; }
     else { text = 'Aucun média détecté sur cette page.'; }
@@ -446,6 +453,14 @@
   }
 
   async function init() {
+    if (!CAN_CAPTURE) {
+      $('[data-tab="capture"]').hidden = true;
+      $('[data-panel="capture"]').hidden = true;
+    }
+    if (IS_FIREFOX) {
+      const keys = $('.keys');
+      keys.title = keys.title.replace(/Modifiables dans .*$/, 'Modifiables dans about:addons → ⚙ → Gérer les raccourcis d’extensions');
+    }
     bind();
     const tab = await targetTab();
     state.tab = tab;

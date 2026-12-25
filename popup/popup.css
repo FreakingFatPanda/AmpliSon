@@ -32,6 +32,9 @@ body {
 }
 body::-webkit-scrollbar { width: 6px; }
 body::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 6px; }
+@supports not selector(::-webkit-scrollbar) { /* Firefox */
+  body { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+}
 
 .app { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
 
@@ -125,6 +128,14 @@ h1 {
   box-shadow: 0 0 0 4px rgba(255, 42, 95, .16), 0 2px 8px rgba(0, 0, 0, .7); transition: box-shadow .12s;
 }
 .range:hover::-webkit-slider-thumb, .range:active::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(255, 42, 95, .24), 0 2px 8px rgba(0, 0, 0, .7); }
+/* Firefox */
+.range::-moz-range-track { height: 8px; border-radius: 99px; background: var(--track); border: 1px solid #000; }
+.range::-moz-range-thumb {
+  box-sizing: content-box; width: var(--thumb); height: var(--thumb); border-radius: 50%;
+  background: #fff; border: 3px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(255, 42, 95, .16), 0 2px 8px rgba(0, 0, 0, .7); transition: box-shadow .12s;
+}
+.range:hover::-moz-range-thumb, .range:active::-moz-range-thumb { box-shadow: 0 0 0 6px rgba(255, 42, 95, .24), 0 2px 8px rgba(0, 0, 0, .7); }
 .range-boost {
   --p: 16.7%;
   --track:
@@ -173,7 +184,7 @@ h1 {
 .clip.on { background: var(--accent); color: #fff; box-shadow: 0 0 12px var(--glow); }
 
 /* ---------- Onglets ---------- */
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); margin-bottom: -4px; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line); margin-bottom: -4px; }
 .tabs button {
   padding: 8px 0 9px; font: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: .3px; color: var(--muted);
   background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; transition: .12s;

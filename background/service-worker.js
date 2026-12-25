@@ -1,11 +1,15 @@
 /* AmpliSon — service worker : pastille de l'icône, raccourcis clavier, mode capture d'onglet,
- * injection à l'installation. Aucun état en mémoire : tout est dans chrome.storage. */
-importScripts('../shared/settings.js');
+ * injection à l'installation. Aucun état en mémoire : tout est dans chrome.storage.
+ * Firefox n'a pas de service worker d'extension : il charge ce fichier comme page d'arrière-plan
+ * (manifest « background.scripts »), après shared/settings.js. */
+if (typeof importScripts === 'function') importScripts('../shared/settings.js');
 
 const AS = globalThis.AmpliSon;
 const CONTENT_FILES = ['shared/settings.js', 'content/engine.js', 'content/content.js'];
 const OFFSCREEN_URL = 'offscreen/offscreen.html';
 const KEY_CAPTURES = 'as:captures'; // chrome.storage.session : { [tabId]: hôte }
+// Capture d'onglet : Chromium seulement (Firefox n'a ni chrome.tabCapture ni chrome.offscreen).
+const CAN_CAPTURE = !!(chrome.tabCapture && chrome.offscreen);
 
 /* ---------- Onglets en mode capture ---------- */
 
@@ -96,6 +100,7 @@ async function pageBlocked(tabId) {
 // comme « invocation » de l'extension : getMediaStreamId est donc autorisé ici. Renvoie 'started' | 'stopped' | null.
 const syncing = new Map(); // tabId → file d'attente : jamais deux démarrages en même temps sur un onglet
 function syncCapture(tabId, host) {
+  if (!CAN_CAPTURE) return Promise.resolve(null);
   const run = async () => {
     let { effective } = await AS.load(host);
     let on = String(tabId) in (await getCaptures());
@@ -168,6 +173,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
       } catch (e) { /* fenêtre fermée entre-temps */ }
     })();
+    return;
+  }
+
+  if (msg.type === 'top-host') { // iframe sans location.ancestorOrigins (anciens Firefox) : hôte de l'onglet
+    sendResponse({ host: sender.tab ? AS.hostFromUrl(sender.tab.url) : null });
     return;
   }
 

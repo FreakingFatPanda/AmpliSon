@@ -11,7 +11,15 @@
   if (g.__amplisonInstance && g.__amplisonInstance.alive()) return; // déjà chargé (injection en double)
 
   const IS_TOP = window === window.top;
-  const HOST = AS.topHostname();
+  let HOST = AS.topHostname();
+  // Hôte inconnu (iframe d'un autre domaine, anciens Firefox) : on le demande à l'arrière-plan.
+  const hostReady = HOST ? Promise.resolve() : (async () => {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: 'top-host' });
+      HOST = (r && r.host) || null;
+    } catch (e) { /* arrière-plan injoignable */ }
+    if (!HOST) HOST = AS.hostFromUrl(location.href);
+  })();
   const FRAME_ID = Math.random().toString(36).slice(2, 10);
   const GESTURE_EVENTS = ['pointerdown', 'keydown', 'touchend', 'click'];
 
@@ -228,6 +236,7 @@
 
   async function refresh() {
     try {
+      await hostReady;
       const { effective } = await AS.load(HOST);
       if (!captureKnown && !AS.isNeutral(effective)) await queryCaptured();
       setSettings(effective);
