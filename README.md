@@ -42,8 +42,9 @@ Après une modification du code : bouton ↻ de l'extension dans `opera://extens
 ### Firefox (version 140 ou plus récente)
 
 **Le plus simple** : ouvrir la [dernière version](https://github.com/FreakingFatPanda/AmpliSon/releases/latest)
-dans Firefox, cliquer sur le fichier `amplison-firefox-<version>.xpi`, puis **Ajouter**. L'extension reste installée
-et se met à jour toute seule (Firefox vérifie environ une fois par jour ; pour forcer : `about:addons` → ⚙ →
+dans Firefox, cliquer sur le fichier `amplison-firefox-<version>.xpi`, puis sur **Continuer l'installation**
+et enfin sur **Ajouter**. L'extension reste installée et se met à jour toute seule (Firefox vérifie environ
+une fois par jour ; pour forcer : `about:addons` → ⚙ →
 **Rechercher des mises à jour**).
 
 **Depuis le code source**, Firefox a besoin d'une version adaptée, générée par un script
