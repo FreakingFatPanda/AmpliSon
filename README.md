@@ -41,7 +41,13 @@ Après une modification du code : bouton ↻ de l'extension dans `opera://extens
 
 ### Firefox (version 140 ou plus récente)
 
-Firefox a besoin d'une version adaptée, générée par un script ([Node.js](https://nodejs.org) requis) :
+**Le plus simple** : ouvrir la [dernière version](https://github.com/FreakingFatPanda/AmpliSon/releases/latest)
+dans Firefox, cliquer sur le fichier `amplison-firefox-<version>.xpi`, puis **Ajouter**. L'extension reste installée
+et se met à jour toute seule (Firefox vérifie environ une fois par jour ; pour forcer : `about:addons` → ⚙ →
+**Rechercher des mises à jour**).
+
+**Depuis le code source**, Firefox a besoin d'une version adaptée, générée par un script
+([Node.js](https://nodejs.org) requis) :
 
 ```
 node tools/build-firefox.js
@@ -56,12 +62,15 @@ Il crée le dossier `dist/firefox/` et l'archive `dist/amplison-firefox-<version
 
 Après une modification du code : relancer `node tools/build-firefox.js`, puis bouton **Recharger** sur la même page.
 
-**Pour l'installer pour de bon**, Firefox exige une extension signée par Mozilla (gratuit, automatique) :
+**Publier une nouvelle version signée** (Firefox n'installe pour de bon que les extensions signées par Mozilla,
+gratuit et automatique) :
 
-1. Déposer `dist/amplison-firefox-<version>.zip` sur
-   [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) et choisir une distribution
-   **sur votre propre site** (non listée).
-2. Télécharger le fichier `.xpi` signé et le glisser dans une fenêtre Firefox.
+1. Monter `version` dans `manifest.json`, puis lancer `node tools/build-firefox.js` (ajoute la version à `updates.json`).
+2. Déposer `dist/amplison-firefox-<version>.zip` sur
+   [addons.mozilla.org/developers](https://addons.mozilla.org/developers/), distribution **sur votre propre site**
+   (non listée), et télécharger le `.xpi` signé.
+3. Créer la release GitHub `v<version>` et y joindre ce fichier, renommé `amplison-firefox-<version>.xpi`.
+4. Pousser `updates.json` sur `main` : les Firefox déjà équipés installent la nouvelle version tout seuls.
 
 Sous Firefox, tout fonctionne sauf la **capture d'onglet** (voir plus bas) : Firefox ne la propose pas aux extensions,
 l'onglet « Capture » du panneau est donc masqué.

@@ -1,0 +1,12 @@
+{
+  "addons": {
+    "amplison@freakingfatpanda": {
+      "updates": [
+        {
+          "version": "1.3.0",
+          "update_link": "https://github.com/FreakingFatPanda/AmpliSon/releases/download/v1.3.0/amplison-firefox-1.3.0.xpi"
+        }
+      ]
+    }
+  }
+}

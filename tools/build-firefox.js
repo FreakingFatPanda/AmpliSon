@@ -1,6 +1,7 @@
 /* Prépare la version Firefox (sans dépendance) : node tools/build-firefox.js
  *  → dist/firefox/                      dossier à charger dans about:debugging (choisir son manifest.json)
  *  → dist/amplison-firefox-<version>.zip archive à déposer sur addons.mozilla.org pour la faire signer
+ *  → updates.json                        liste des versions que Firefox consulte pour se mettre à jour seul
  * manifest.json reste celui d'Opera GX / Chromium ; ici on retire ce que Firefox ne connaît pas
  * (service worker, capture d'onglet, document hors écran, clé Chrome) et on ajoute les réglages propres à Firefox. */
 'use strict';
@@ -12,6 +13,12 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'firefox');
 const FILES = ['background', 'content', 'popup', 'shared', 'icons', 'LICENSE'];
 const CHROME_ONLY_PERMISSIONS = ['tabCapture', 'offscreen'];
+const GECKO_ID = 'amplison@freakingfatpanda'; // identifiant fixe : réglages conservés d'une version à l'autre
+const REPO = 'FreakingFatPanda/AmpliSon';
+// Mises à jour automatiques : Firefox lit updates.json sur la branche main (environ une fois par jour)
+// et télécharge le .xpi signé joint à la release GitHub de la version.
+const UPDATE_URL = `https://raw.githubusercontent.com/${REPO}/main/updates.json`;
+const xpiUrl = (v) => `https://github.com/${REPO}/releases/download/v${v}/amplison-firefox-${v}.xpi`;
 
 // Manifest Firefox
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
@@ -21,8 +28,9 @@ manifest.background = { scripts: ['shared/settings.js', 'background/service-work
 manifest.permissions = manifest.permissions.filter((p) => !CHROME_ONLY_PERMISSIONS.includes(p));
 manifest.browser_specific_settings = {
   gecko: {
-    id: 'amplison@freakingfatpanda',            // identifiant fixe : réglages conservés d'une version à l'autre
+    id: GECKO_ID,
     strict_min_version: '140.0',
+    update_url: UPDATE_URL,
     data_collection_permissions: { required: ['none'] } // aucune donnée collectée
   }
 };
@@ -80,3 +88,16 @@ const zipPath = path.join(ROOT, 'dist', `amplison-firefox-${manifest.version}.zi
 fs.writeFileSync(zipPath, Buffer.concat([...locals, central, end]));
 
 console.log('Firefox : ' + path.relative(ROOT, OUT) + '/ et ' + path.relative(ROOT, zipPath));
+
+// updates.json : ajoute la version si elle n'y est pas encore
+const updatesPath = path.join(ROOT, 'updates.json');
+const updates = fs.existsSync(updatesPath)
+  ? JSON.parse(fs.readFileSync(updatesPath, 'utf8'))
+  : { addons: { [GECKO_ID]: { updates: [] } } };
+const list = updates.addons[GECKO_ID].updates;
+if (!list.some((u) => u.version === manifest.version)) {
+  list.push({ version: manifest.version, update_link: xpiUrl(manifest.version) });
+  fs.writeFileSync(updatesPath, JSON.stringify(updates, null, 2) + '\n');
+  console.log(`updates.json : version ${manifest.version} ajoutée. À pousser seulement une fois la release ` +
+    `v${manifest.version} publiée avec le fichier amplison-firefox-${manifest.version}.xpi.`);
+}
